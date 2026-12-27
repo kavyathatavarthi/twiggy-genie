@@ -20,6 +20,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-cert
 
 ENV NODE_ENV=production
 ENV PORT=3001
+ENV CORS_ORIGIN="*"
 ENV DATABASE_URL="file:/app/prisma/data/twiggy.db"
 
 COPY --from=builder /app/package*.json ./

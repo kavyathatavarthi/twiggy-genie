@@ -16,22 +16,33 @@ export function createApp() {
 
   app.set('trust proxy', 1);
 
-  app.use(
+  // CORS: allow same-origin, configured origins, or wildcard safely (never 500 static assets)
+  app.use((req, res, next) => {
+    const origin = req.headers.origin;
+    const host = req.headers.host;
+    let isSameOrigin = false;
+    if (origin && host) {
+      try {
+        isSameOrigin = new URL(origin).host === host;
+      } catch {
+        isSameOrigin = false;
+      }
+    }
+    const allowOrigin =
+      !origin ||
+      isSameOrigin ||
+      config.nodeEnv !== 'production' ||
+      config.corsOrigins.includes('*') ||
+      config.corsOrigins.includes(origin);
+
+    if (!allowOrigin) {
+      return next();
+    }
     cors({
-      origin: (origin, callback) => {
-        if (!origin) return callback(null, true);
-        if (
-          config.nodeEnv !== 'production' ||
-          config.corsOrigins.includes(origin) ||
-          config.corsOrigins.includes('*')
-        ) {
-          return callback(null, true);
-        }
-        return callback(new Error('CORS origin denied'));
-      },
+      origin: true,
       credentials: true,
-    })
-  );
+    })(req, res, next);
+  });
 
   app.use(express.json({ limit: '1mb' }));
 
