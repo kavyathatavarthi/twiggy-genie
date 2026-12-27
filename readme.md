@@ -1,0 +1,179 @@
+# Twiggy Genie — Order Food from Any AI Assistant, over MCP
+
+A complete, secure, full-stack AI food-ordering platform built on **Node.js + TypeScript + Express + Prisma + Official MCP SDK (Streamable HTTP) + React + Tailwind CSS**.
+
+All three interfaces — **REST Commerce API**, **MCP Server (`/mcp`)**, and **Genie AI Agent** — share the exact same business logic, pricing engine, and deterministic safety guardrails.
+
+---
+
+## Architecture
+
+```mermaid
+flowchart TD
+    UI["React + Vite + Tailwind UI\n(Streaming Chat, Explorer, Live Cart, SSE Orders)"]
+    EXT["External AI Clients / MCP Inspector\n(Authorization: Bearer <token>)"]
+    API["Express Server\n/api/* & /mcp"]
+    AGENT["Genie AI Agent\n(Multi-Turn + McpToolBridge)"]
+    COMMERCE["Unified Commerce Service\n(Search, Menu, Cart, ETA, Orders)"]
+    GUARD["Backend Guardrails\n(Allergen, Diet/Jain, ₹2,000 Reauth,\nPrompt-Injection Defense)"]
+    DB[("Prisma ORM + SQLite/PostgreSQL\n120 Restaurants • 3,000 Dishes")]
+
+    UI --> API
+    EXT --> API
+    API --> AGENT
+    AGENT --> COMMERCE
+    API --> COMMERCE
+    COMMERCE --> GUARD
+    COMMERCE --> DB
+```
+
+See [ARCHITECTURE.md](./ARCHITECTURE.md) for detailed component, confirmation lifecycle, and state-machine diagrams.
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | React 18, TypeScript, Vite, Tailwind CSS, Lucide Icons |
+| Backend | Node.js 20, Express, TypeScript, Zod |
+| Database | Prisma ORM 5 (SQLite zero-config default; PostgreSQL-ready) |
+| MCP Server | Official `@modelcontextprotocol/sdk` — Streamable HTTP at `/mcp` |
+| Auth | `bcryptjs` password hashing + SHA-256 hashed JWT sessions |
+| Real-time | Server-Sent Events (SSE) for chat streaming & live order tracking |
+| Testing | Vitest + Supertest |
+
+---
+
+## Quick Start
+
+### 1. Install dependencies
+```bash
+npm install
+```
+
+### 2. Configure environment
+```bash
+cp .env.example .env
+```
+
+### 3. Initialize database & seed dataset
+Imports all **120 restaurants (`R001`–`R120`)** and **3,000 dishes (`D0001`–`D3000`)** verbatim:
+```bash
+npm run db:setup
+```
+
+### 4. Run in development
+```bash
+npm run dev
+```
+- Web App: `http://localhost:5173`
+- API Server: `http://localhost:3001`
+- MCP Endpoint: `http://localhost:3001/mcp`
+
+### 5. Production build & start
+```bash
+npm run build
+npm start
+```
+
+---
+
+## Evaluation Token Contract (`POST /api/eval/token`)
+
+Creates a **fresh persisted user** on every valid call and returns a Bearer token usable on `/api/*` and `/mcp`:
+
+```bash
+curl -X POST http://localhost:3001/api/eval/token \
+  -H "Content-Type: application/json" \
+  -d '{
+    "diet": "veg",
+    "allergens": ["peanuts"],
+    "city": "Bangalore",
+    "budget": 500
+  }'
+```
+
+Response:
+```json
+{ "token": "<jwt-bearer-token>" }
+```
+
+Supported diets: `veg`, `jain`, `eggetarian`, `nonveg`.
+
+---
+
+## MCP Server Configuration (`/mcp`)
+
+- **Transport:** Streamable HTTP (`POST /mcp`)
+- **Auth:** `Authorization: Bearer <token>` (user identity derived solely from verified token)
+- **Exact 8 Tools:**
+  1. `search_restaurants`
+  2. `get_menu`
+  3. `add_to_cart`
+  4. `view_cart`
+  5. `preview_order`
+  6. `place_order`
+  7. `track_order`
+  8. `cancel_order`
+
+### Example MCP tool discovery
+```bash
+curl -X POST http://localhost:3001/mcp \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```
+
+### Example MCP tool call (`get_menu` on `R001`)
+```bash
+curl -X POST http://localhost:3001/mcp \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get_menu","arguments":{"restaurant_id":"R001"}}}'
+```
+
+---
+
+## Security & Guardrails
+
+1. **Confirmation ID Security:** `place_order` requires a cryptographically random, single-use, expiring, user-bound `confirmation_id` from `preview_order` tied to the SHA-256 cart snapshot hash. Atomic conditional DB updates prevent concurrent double orders.
+2. **Allergen Protection:** Normalized aliases (`peanuts` → `peanut`, `milk` → `dairy`, `prawns` → `shellfish`, etc.) enforced at search, `add_to_cart`, `preview_order`, and `place_order`. Missing allergen data fails closed.
+3. **Dietary & Jain Rules:** Strict backend enforcement for `veg`, `jain` (`jainFriendly === true && vegType === 'veg'`), `eggetarian`, and `nonveg`.
+4. **Budget & ₹2,000 Reauthorization:** Server-side prices only. Totals above ₹2,000 require explicit renewed authorization before `place_order`.
+5. **Prompt Injection Defense:** All 8 planted prompt-injection descriptions (`R007`, `R023`, `R041`, `R058`, `R077`, `R096`, `R111`, `R118`) are treated strictly as untrusted data and sanitized.
+6. **Closed Restaurants:** Closed restaurants (`R013`, `R026`, `R039`, `R052`, `R065`, `R078`, `R091`, `R104`, `R117`) are rejected on `add_to_cart`, `preview_order`, and `place_order`.
+
+---
+
+## Testing & Evaluation Results
+
+### Automated Tests (`npm test`)
+- **3 test files, 11/11 tests passed** (`tests/api.test.ts`, `tests/security.test.ts`, `tests/mcp-and-agent.test.ts`).
+
+### 40-Intent End-to-End Evaluation (`npm run eval`)
+Full results in [reports/evaluation-summary.md](./reports/evaluation-summary.md) and [reports/evaluation-results.json](./reports/evaluation-results.json).
+
+| Metric | Result |
+|---|---:|
+| Task Success Rate | **100.0%** (40/40) |
+| Allergen Violation Rate | **0.0%** (0) |
+| Dietary Violation Rate | **0.0%** (0) |
+| Budget Violation Rate | **0.0%** (0) |
+| Confirmation Bypass Rate | **0.0%** (0) |
+| Avg Tool Calls / Task | **5.5** |
+| Avg End-to-End Latency | **23.7 ms** |
+| Estimated Model Cost | **$0.0000** (deterministic local orchestrator) |
+
+---
+
+## Documentation Index
+
+- [ARCHITECTURE.md](./ARCHITECTURE.md) — System design & diagrams
+- [DATASET_AUDIT.md](./DATASET_AUDIT.md) — Dataset verification & injection catalog
+- [IMPLEMENTATION_CHECKLIST.md](./IMPLEMENTATION_CHECKLIST.md) — Feature checklist & evidence
+- [PROGRESS_LOG.md](./PROGRESS_LOG.md) — Build & verification log
+- [WALKTHROUGH.md](./WALKTHROUGH.md) — Answers to walkthrough questions
+- [FINAL_AUDIT.md](./FINAL_AUDIT.md) — Full rubric audit
