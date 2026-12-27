@@ -70,4 +70,39 @@ describe('Bonus Features — Weather Recommendations & Voice/Hinglish Queries', 
     expect(hinglish.body.action).toBe('SEARCHED');
     expect(hinglish.body.reply).toMatch(/Pune/i);
   });
+
+  it('Group Orders enforce per-user guardrails and host-only checkout permissions', async () => {
+    const hostToken = await makeEvalToken({ diet: 'nonveg', allergens: [], city: 'Bengaluru', budget: 1500 });
+    const friendToken = await makeEvalToken({ diet: 'veg', allergens: [], city: 'Bengaluru', budget: 500 });
+
+    // Host creates group order at open restaurant R001
+    const created = await request(app)
+      .post('/api/group-orders')
+      .set('Authorization', `Bearer ${hostToken}`)
+      .send({ restaurant_id: 'R001', title: 'Team Lunch' });
+    expect(created.status).toBe(201);
+    const shareCode = created.body.share_code as string;
+    expect(shareCode).toMatch(/^[A-F0-9]{8}$/);
+
+    // Friend joins and adds veg dish D0001 (Mysore Masala Dosa)
+    const addFriend = await request(app)
+      .post(`/api/group-orders/${shareCode}/items`)
+      .set('Authorization', `Bearer ${friendToken}`)
+      .send({ dish_id: 'D0001', quantity: 1 });
+    expect(addFriend.status).toBe(201);
+    expect(addFriend.body.item_count).toBe(1);
+
+    // Non-host cannot load group order to checkout
+    const friendLoad = await request(app)
+      .post(`/api/group-orders/${shareCode}/load-to-cart`)
+      .set('Authorization', `Bearer ${friendToken}`);
+    expect(friendLoad.status).toBe(403);
+
+    // Host loads group order into cart cleanly
+    const hostLoad = await request(app)
+      .post(`/api/group-orders/${shareCode}/load-to-cart`)
+      .set('Authorization', `Bearer ${hostToken}`);
+    expect(hostLoad.status).toBe(200);
+    expect(hostLoad.body.items[0].dish_id).toBe('D0001');
+  });
 });

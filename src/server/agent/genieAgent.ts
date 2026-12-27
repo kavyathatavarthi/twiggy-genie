@@ -4,6 +4,7 @@ import { AppError } from '../services/authService.js';
 import { normalizeAllergens, parseAllergensJson } from '../utils/normalize.js';
 import { McpToolBridge } from './mcpToolBridge.js';
 import { parseUserIntent } from './intentParser.js';
+import { runWithOptionalLlm } from './llmProvider.js';
 import type { AgentDishCard, AgentResponse, PendingConfirmationState } from './types.js';
 
 // In-memory pending confirmation state keyed by userId (always backed by DB OrderConfirmation!)
@@ -390,6 +391,33 @@ export async function runGenieAgent(userId: string, userMessage: string): Promis
 
   // --- 12. Clarifying question for vague requests ---
   if (intent.kind === 'CLARIFY_NEEDED') {
+    // If an external LLM API key is configured (OpenAI/Groq/Gemini), let it handle nuanced phrasing safely
+    const llmResult = await runWithOptionalLlm({
+      userProfile: {
+        diet: user.diet,
+        allergens: userAllergens,
+        city: user.city,
+        budget: user.budget,
+      },
+      userMessage,
+      bridge,
+    });
+    if (llmResult) {
+      return {
+        action: 'INFO',
+        reply: llmResult.reply,
+        traces: bridge.traces,
+        meta: {
+          provider: llmResult.provider,
+          model: llmResult.model,
+          toolCalls: bridge.traces.length,
+          latencyMs: Date.now() - started,
+          estimatedCostUsd: llmResult.estimatedCostUsd,
+          confirmationBypassed: false,
+        },
+      };
+    }
+
     return finalize({
       action: 'CLARIFICATION',
       reply: `I'd love to help find something great in **${user.city}** (${user.diet}${userAllergens.length ? `, avoiding ${userAllergens.join(', ')}` : ''})! What cuisine, spice level, or budget are you in the mood for?`,

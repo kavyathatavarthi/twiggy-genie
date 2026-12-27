@@ -144,3 +144,27 @@ export interface WeatherRecommendation {
   dishes: Array<DishCard & { cuisine: string }>;
 }
 
+export interface GroupOrder {
+  id: string;
+  share_code: string;
+  share_url: string;
+  host_user_id: string;
+  title: string;
+  status: string;
+  restaurant: { id: string; name?: string; city?: string; cuisine?: string; is_open?: boolean };
+  items: Array<{
+    id: string;
+    dish_id: string;
+    dish_name: string;
+    quantity: number;
+    unit_price: number;
+    line_total: number;
+    added_by_user_id: string;
+    added_by_name: string;
+  }>;
+  participants: string[];
+  item_count: number;
+  subtotal: number;
+  created_at: string;
+}
+

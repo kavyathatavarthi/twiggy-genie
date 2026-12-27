@@ -184,3 +184,33 @@ model ChatMessage {
   @@index([userId])
 }
 
+model GroupOrder {
+  id           String           @id @default(cuid())
+  shareCode    String           @unique
+  hostUserId   String
+  restaurantId String
+  title        String           @default("Group Order")
+  status       String           @default("OPEN") // OPEN | LOADED | CLOSED
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  items GroupOrderItem[]
+
+  @@index([hostUserId])
+}
+
+model GroupOrderItem {
+  id              String     @id @default(cuid())
+  groupOrderId    String
+  groupOrder      GroupOrder @relation(fields: [groupOrderId], references: [id], onDelete: Cascade)
+  addedByUserId   String
+  addedByName     String
+  dishId          String
+  dishName        String
+  quantity        Int
+  unitPrice       Int
+  createdAt       DateTime   @default(now())
+
+  @@index([groupOrderId])
+}
+

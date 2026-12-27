@@ -28,3 +28,10 @@
 - Added **Voice ordering** (`src/web/src/components/VoiceControls.tsx` + `App.tsx`): Web Speech API (`SpeechRecognition` / `webkitSpeechRecognition`) mic input with interim transcript & pulsing indicator, error/unsupported handling, TTS `Voice On/Off` auto-read toggle, and per-message `Read aloud` / `Stop` controls. Voice orders go through the exact same explicit confirmation gate.
 - Added `tests/bonus.test.ts` verifying Jain + allergen filtering on weather API and English/Hinglish weather queries in the Genie Agent.
 - Re-ran **`npm test`** (**4/4 files, 13/13 tests passed**), **`npm run eval`** (**40/40, 100.0% passed, 0% violations/bypasses**), and **`npm run build`** (**0 errors**).
+
+## 2026-12-27 — Phase 13: Final 100% Completion Pass
+- Upgraded `src/server/mcp/mcpServer.ts` to official SDK `registerTool` with typed `inputSchema`, typed `outputSchema`, and `structuredContent` on all 8 tools.
+- Upgraded G3 in `src/web/src/App.tsx` to push deduplicated live SSE order status updates directly into the Genie chat stream.
+- Added optional live LLM tool-calling provider (`src/server/agent/llmProvider.ts`) supporting OpenAI, Groq, and Gemini (with `place_order` intentionally excluded from autonomous LLM tool calling so confirmation gating stays deterministic in code).
+- Added shareable **Group Orders** (`GroupOrder` + `GroupOrderItem` Prisma models, `groupOrderService.ts`, `/api/group-orders`, `GroupOrders.tsx`) with per-participant safety enforcement and host-only checkout.
+- Added production deployment configs: `Dockerfile`, `.dockerignore`, and `render.yaml`.

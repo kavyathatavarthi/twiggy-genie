@@ -151,13 +151,21 @@ curl -X POST http://localhost:3001/mcp \
 ## Testing & Evaluation Results
 
 ### Automated Tests (`npm test`)
-- **4 test files, 13/13 tests passed** (`tests/api.test.ts`, `tests/security.test.ts`, `tests/mcp-and-agent.test.ts`, `tests/bonus.test.ts`).
+- **4 test files, 14/14 tests passed** (`tests/api.test.ts`, `tests/security.test.ts`, `tests/mcp-and-agent.test.ts`, `tests/bonus.test.ts`).
+- Verified `/mcp` exposes typed `inputSchema`, typed `outputSchema`, and returns `structuredContent` on all 8 tools.
 
-### Bonus Features Implemented
+### Bonus & Advanced Features Implemented
 - **Voice Ordering (Web Speech API):** Microphone button in the Genie chat composer with live interim transcript, graceful unsupported/permission handling, `Voice On/Off` auto-read TTS toggle, and per-message **Read aloud** buttons. Voice requests pass through the exact same guardrails and explicit confirmation flow.
-- **Weather-Based Recommendations:** `GET /api/recommendations/weather` fetches live weather via Open-Meteo (with explicit `seasonal-fallback` when offline) and recommends safe dishes matching the weather (rainy comfort, hot refreshing, cool hearty) filtered by the user's diet, Jain, and allergen profile. Shown in the **Explore** tab and supported in chat (e.g., *"Suggest food for rainy weather"*, *"barish mein kya khaye in Pune"*).
+- **Weather-Based Recommendations:** `GET /api/recommendations/weather` fetches live weather via Open-Meteo (with explicit `seasonal-fallback` when offline) and recommends safe dishes matching the weather filtered by the user's diet, Jain, and allergen profile. Shown in the **Explore** tab and supported in chat (e.g., *"Suggest food for rainy weather"*, *"barish mein kya khaye in Pune"*).
+- **Group Orders with Shareable Links:** Create a group order in the **Group** tab, share the 8-character code/link so friends can add safe dishes (enforcing each participant's diet/allergen rules), and let **only the host** load the group order into checkout (`preview_order` → explicit confirm → `place_order`).
 - **Hinglish & Time-of-Day Parsing:** Supports phrases like `do kar do`, `300 ke andar`, `kam teekha`, `barish mein`, and meal-time hints (`breakfast`, `lunch`, `dinner`, `snack`).
-- **Streaming Tool Traces (G1), Preference Memory (G2), & Live SSE Order Tracking (G3).**
+- **Live Order Tracking in Chat (G3):** SSE updates both the **Orders** tab and pushes deduplicated live status messages directly into the Genie chat stream.
+- **Optional Live LLM Provider:** Configure `OPENAI_API_KEY`, `GROQ_API_KEY`, or `GEMINI_API_KEY` in `.env` to enable live LLM tool-calling (`src/server/agent/llmProvider.ts`); otherwise falls back cleanly to the deterministic local orchestrator.
+
+### Deployment (Docker / Render / Railway / Fly.io)
+A production [Dockerfile](./Dockerfile), `.dockerignore`, and one-click [render.yaml](./render.yaml) are included. On container startup it pushes the Prisma schema, seeds the 120 restaurants + 3,000 dishes, and starts the unified Express server serving `/`, `/api/*`, and `/mcp` on `$PORT`.
+- For Render: connect the GitHub repo and use `render.yaml` (`JWT_SECRET` is auto-generated).
+- For any Docker host: `docker build -t twiggy-genie . && docker run -p 3001:3001 -e JWT_SECRET="<strong-secret>" twiggy-genie`.
 
 ### 40-Intent End-to-End Evaluation (`npm run eval`)
 Full results in [reports/evaluation-summary.md](./reports/evaluation-summary.md) and [reports/evaluation-results.json](./reports/evaluation-results.json).

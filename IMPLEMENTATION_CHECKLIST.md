@@ -21,7 +21,7 @@ Status legend:
 | M2.6 | Order lifecycle state machine + background simulator | [x] | `orderSimulator.ts` | `tests/api.test.ts` — placed → track → cancel PASS |
 | M3.1 | Official MCP SDK Streamable HTTP server at `/mcp` | [x] | `src/server/mcp/mcpRouter.ts` | `tests/mcp-and-agent.test.ts` PASS |
 | M3.2 | Bearer token auth on `/mcp` | [x] | `requireAuth` middleware | `tests/mcp-and-agent.test.ts` — missing/invalid 401 PASS |
-| M3.3 | Exact 8 MCP tools discoverable & callable | [x] | `src/server/mcp/mcpServer.ts` | `tests/mcp-and-agent.test.ts` — all 8 listed & `get_menu` called PASS |
+| M3.3 | Exact 8 MCP tools discoverable & callable with `inputSchema` + `outputSchema` | [x] | `src/server/mcp/mcpServer.ts` (`registerTool`) | `tests/mcp-and-agent.test.ts` — all 8 listed with `outputSchema` & `structuredContent` PASS |
 | M3.4 | Cryptographic single-use `confirmation_id` from `preview_order` | [x] | `generateConfirmationId()` + SHA-256 snapshot | `tests/security.test.ts` PASS |
 | M3.5 | Atomic `place_order` revalidation & concurrency safety | [x] | Prisma `$transaction` + conditional `updateMany` | `tests/security.test.ts` — concurrent `[201, 409]` PASS |
 | M4.1 | Genie agent uses exact same MCP tool logic | [x] | `McpToolBridge` → `commerceService.ts` | `tests/mcp-and-agent.test.ts` PASS |
@@ -43,5 +43,9 @@ Status legend:
 | B2 | Bonus: Time-of-day hints | [x] | `intentParser.ts` | Supported (`breakfast`, `lunch`, `dinner`, `snack`) |
 | B3 | Bonus: Voice ordering (Web Speech API mic + TTS) | [x] | `VoiceControls.tsx` + `App.tsx` | Built cleanly (`vite build`); mic auto-sends through same confirmation gate; TTS toggle + per-message Read aloud |
 | B4 | Bonus: Weather-based food recommendations | [x] | `weatherService.ts` + `/api/recommendations/weather` + `RestaurantExplorer.tsx` + `genieAgent.ts` | `tests/bonus.test.ts` — Jain/allergen safety & English/Hinglish queries PASS |
+| B5 | Bonus: Shareable group orders | [x] | `groupOrderService.ts` + `/api/group-orders` + `GroupOrders.tsx` | `tests/bonus.test.ts` — participant guardrails & host-only checkout PASS |
+| G3 | Live order tracking pushed into chat (SSE) | [x] | `App.tsx` + `/api/orders/stream` | Deduplicated live order status messages pushed directly into Genie chat |
+| DEP | Deployment config (`Dockerfile`, `render.yaml`) | [x] | Root deployment files | Ready for Render/Railway/Fly.io/Docker |
+| LLM | Optional live LLM provider (OpenAI / Groq / Gemini) | [x] | `src/server/agent/llmProvider.ts` | Automatically activates when API key is set; falls back cleanly to local orchestrator |
 | D1 | Docs: `README.md`, `ARCHITECTURE.md`, `WALKTHROUGH.md`, `FINAL_AUDIT.md` | [x] | Root markdown docs | Verified |
 | D2 | GitHub push to `kavyathatavarthi/twiggy-genie` | [x] | `main` branch on GitHub | Verified |

@@ -52,8 +52,9 @@ describe('MCP Streamable HTTP Server (/mcp) & Genie AI Agent', () => {
     for (const toolName of expectedTools) {
       expect(bodyText).toContain(toolName);
     }
+    expect(bodyText).toContain('outputSchema');
 
-    // Call get_menu on R001 via MCP
+    // Call get_menu on R001 via MCP and verify structuredContent
     const menuRes = await request(app)
       .post('/mcp')
       .set('Authorization', `Bearer ${token}`)
@@ -66,6 +67,7 @@ describe('MCP Streamable HTTP Server (/mcp) & Genie AI Agent', () => {
       });
     expect(menuRes.status).toBe(200);
     expect(menuRes.text).toContain('D0001');
+    expect(menuRes.text).toContain('structuredContent');
   });
 
   it('Genie Agent handles multi-turn ordering, refuses ambiguous confirmation, and asks clarifying questions', async () => {

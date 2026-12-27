@@ -6,6 +6,7 @@ import { config } from './config.js';
 import { authRouter } from './routes/authRoutes.js';
 import { commerceRouter } from './routes/commerceRoutes.js';
 import { agentRouter } from './routes/agentRoutes.js';
+import { groupOrderRouter } from './routes/groupOrderRoutes.js';
 import { mcpRouter } from './mcp/mcpRouter.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { createRateLimiter } from './middleware/rateLimit.js';
@@ -62,6 +63,7 @@ export function createApp() {
   // REST APIs
   app.use('/api', authRouter);
   app.use('/api', commerceRouter);
+  app.use('/api/group-orders', groupOrderRouter);
   app.use('/api/agent', agentRouter);
 
   // Serve built React frontend in production if present

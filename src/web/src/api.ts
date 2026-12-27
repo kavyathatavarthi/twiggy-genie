@@ -1,4 +1,4 @@
-import type { CartState, OrderPreview, OrderRecord, Restaurant, UserProfile, DishCard, ChatMessage, ToolTrace, WeatherRecommendation } from './types';
+import type { CartState, OrderPreview, OrderRecord, Restaurant, UserProfile, DishCard, ChatMessage, ToolTrace, WeatherRecommendation, GroupOrder } from './types';
 
 const TOKEN_KEY = 'twiggy_genie_token';
 
@@ -68,6 +68,16 @@ export const api = {
     apiFetch<OrderRecord>(`/api/orders/${orderId}/cancel`, { method: 'POST', body: JSON.stringify({ reason: 'Cancelled from app' }) }),
   getChatHistory: () => apiFetch<{ messages: ChatMessage[] }>('/api/agent/history'),
   clearChatHistory: () => apiFetch<{ cleared: boolean }>('/api/agent/history', { method: 'DELETE' }),
+  listGroupOrders: () => apiFetch<{ group_orders: GroupOrder[] }>('/api/group-orders'),
+  createGroupOrder: (restaurantId: string, title?: string) =>
+    apiFetch<GroupOrder>('/api/group-orders', { method: 'POST', body: JSON.stringify({ restaurant_id: restaurantId, title }) }),
+  getGroupOrder: (shareCode: string) => apiFetch<GroupOrder>(`/api/group-orders/${encodeURIComponent(shareCode)}`),
+  addGroupOrderItem: (shareCode: string, dishId: string, quantity = 1) =>
+    apiFetch<GroupOrder>(`/api/group-orders/${encodeURIComponent(shareCode)}/items`, { method: 'POST', body: JSON.stringify({ dish_id: dishId, quantity }) }),
+  removeGroupOrderItem: (shareCode: string, itemId: string) =>
+    apiFetch<GroupOrder>(`/api/group-orders/${encodeURIComponent(shareCode)}/items/${encodeURIComponent(itemId)}`, { method: 'DELETE' }),
+  loadGroupOrderToCart: (shareCode: string) =>
+    apiFetch<CartState>(`/api/group-orders/${encodeURIComponent(shareCode)}/load-to-cart`, { method: 'POST' }),
   async streamChat(
     message: string,
     callbacks: {

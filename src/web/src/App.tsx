@@ -12,6 +12,7 @@ import {
   Sparkles,
   Store,
   Trash2,
+  Users,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -23,9 +24,10 @@ import { ToolTraceCard } from './components/ToolTraceCard';
 import { RestaurantExplorer } from './components/RestaurantExplorer';
 import { OrderTracking } from './components/OrderTracking';
 import { ProfileSettings } from './components/ProfileSettings';
+import { GroupOrders } from './components/GroupOrders';
 import { isTtsSupported, speakText, stopSpeaking, useVoiceInput } from './components/VoiceControls';
 
-type Tab = 'chat' | 'explore' | 'orders' | 'profile';
+type Tab = 'chat' | 'explore' | 'group' | 'orders' | 'profile';
 
 const QUICK_PROMPTS = [
   'Order something spicy under 300 in 30 minutes',
@@ -87,7 +89,8 @@ export default function App() {
     }
   }, []);
 
-  // Subscribe to SSE live order updates when authenticated (G3)
+  // Subscribe to SSE live order updates when authenticated (G3: updates Orders tab AND pushes live status into Chat)
+  const seenOrderEventsRef = useRef<Set<string>>(new Set());
   useEffect(() => {
     if (!user) return;
     const token = getToken();
@@ -101,6 +104,23 @@ export default function App() {
           if (exists) return prev.map((o) => (o.order_id === updated.order_id ? updated : o));
           return [updated, ...prev];
         });
+
+        // Push live order status transition directly into Genie chat stream (deduplicated)
+        const dedupeKey = `${updated.order_id}:${updated.status}`;
+        if (!seenOrderEventsRef.current.has(dedupeKey)) {
+          seenOrderEventsRef.current.add(dedupeKey);
+          const latestEvent = updated.events?.[updated.events.length - 1];
+          const statusMsg = `Live Order Update (${updated.restaurant.name || updated.restaurant.id}): **${updated.status.replace(/_/g, ' ')}**${latestEvent?.message ? ` — ${latestEvent.message}` : ''} (Order \`${updated.order_id}\`)`;
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: `live_${updated.order_id}_${updated.status}_${Date.now()}`,
+              role: 'assistant',
+              content: statusMsg,
+              action: 'LIVE_ORDER_UPDATE',
+            },
+          ]);
+        }
       } catch {
         // ignore
       }
@@ -206,6 +226,7 @@ export default function App() {
   const navItems: Array<{ id: Tab; label: string; icon: React.ReactNode }> = [
     { id: 'chat', label: 'Genie Chat', icon: <MessageSquare className="w-4 h-4" /> },
     { id: 'explore', label: 'Explore', icon: <Store className="w-4 h-4" /> },
+    { id: 'group', label: 'Group', icon: <Users className="w-4 h-4" /> },
     { id: 'orders', label: 'Orders', icon: <Package className="w-4 h-4" /> },
     { id: 'profile', label: 'Preferences', icon: <Settings className="w-4 h-4" /> },
   ];
@@ -460,6 +481,12 @@ export default function App() {
         {tab === 'explore' && (
           <div className="flex-1 overflow-y-auto">
             <RestaurantExplorer user={user} onCartChange={setCart} />
+          </div>
+        )}
+
+        {tab === 'group' && (
+          <div className="flex-1 overflow-y-auto">
+            <GroupOrders user={user} onCartChange={setCart} />
           </div>
         )}
 

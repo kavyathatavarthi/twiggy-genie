@@ -9,13 +9,13 @@
 |---|---:|---|---|---|
 | Auth & Data Model (M1) | 10 | `authService.ts`, `authRoutes.ts`, `prisma/schema.prisma` | `tests/api.test.ts` — signup, login, duplicate 409, invalid 401, fresh `POST /api/eval/token`, user isolation | Verified |
 | Commerce API (M2) | 15 | `commerceService.ts`, `geo.ts`, `orderSimulator.ts` | `tests/api.test.ts` — search, menu, Haversine ETA, closed restaurant `R013` rejected, cart CRUD, lifecycle | Verified |
-| MCP Server (M3) | 20 | `mcpServer.ts`, `mcpRouter.ts` (official SDK, Streamable HTTP at `/mcp`) | `tests/mcp-and-agent.test.ts` — 401 auth enforcement, exact 8 tools listed, `get_menu` called | Verified |
-| Agent Quality (M4) | 20 | `genieAgent.ts`, `intentParser.ts`, `mcpToolBridge.ts` | `tests/mcp-and-agent.test.ts` + `npm run eval` (40/40 passed, 5.5 avg tool calls) | Verified |
+| MCP Server (M3) | 20 | `mcpServer.ts`, `mcpRouter.ts` (official SDK `1.32.3`, Streamable HTTP at `/mcp`, typed `inputSchema` + `outputSchema` + `structuredContent`) | `tests/mcp-and-agent.test.ts` — 401 auth, exact 8 tools + `outputSchema`, `get_menu` `structuredContent` | Verified |
+| Agent Quality (M4) | 20 | `genieAgent.ts`, `intentParser.ts`, `mcpToolBridge.ts`, `llmProvider.ts` (OpenAI/Groq/Gemini + local fallback) | `tests/mcp-and-agent.test.ts` + `npm run eval` (40/40 passed, 5.5 avg tool calls) | Verified |
 | Guardrails & Security (M5) | 15 | `guardrails.ts`, `security.ts`, `normalize.ts` | `tests/security.test.ts` — allergen alias (`peanuts`→`peanut`), veg/jain/unknown, ₹2,000 reauth, prompt injection (`R007`, `R041`), concurrent `[201, 409]` | Verified |
 | Evals (M6) | 10 | `scripts/evaluate.ts`, `reports/` | `npm run eval` — 40/40 (100.0%), 0% violation & bypass rates, 23.7 ms avg latency | Verified |
-| Engineering (M7) | 10 | Modular TS, Zod, React + Tailwind + SSE, docs | `npm run build` (server + web + Prisma) passed with 0 errors | Verified |
+| Engineering (M7) | 10 | Modular TS, Zod, React + Tailwind + SSE, `Dockerfile`, `render.yaml`, docs | `npm run build` + `npx tsc --noEmit` passed with 0 errors | Verified |
 | **Mandatory Total** | **100** | | **All mandatory categories verified** | **Complete** |
-| Bonus (+30) | +30 | G1 streaming + tool traces, G2 preference memory, G3 SSE order tracking, Hinglish parsing, time-of-day hints, **Voice ordering (Web Speech API mic + TTS)**, **Weather-based suggestions (Open-Meteo + seasonal fallback)** | `tests/bonus.test.ts` (2/2 PASS) + `vite build` | Implemented & tested |
+| Bonus (+30) | +30 | G1 streaming + tool traces, G2 preference memory, G3 SSE order tracking (Orders tab + **pushed into chat**), Hinglish, time-of-day hints, **Voice ordering (mic + TTS)**, **Weather-based suggestions**, **Group orders with shareable links** | `tests/bonus.test.ts` (3/3 PASS) + `vite build` | Implemented & tested |
 
 ## Hidden-Test Readiness Check
 
