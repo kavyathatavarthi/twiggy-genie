@@ -183,6 +183,29 @@ Full results in [reports/evaluation-summary.md](./reports/evaluation-summary.md)
 
 ---
 
+## Test Login & Eval Token
+
+- **Demo Web UI:** Sign up directly on the landing screen in <10 seconds (choose diet, allergens, city, and budget). No hardcoded credentials are committed to source control.
+- **Automated Test Token (`POST /api/eval/token`):** Creates a fresh isolated user per request with the supplied dietary profile and returns `{ "token": "..." }` usable on both `/api/*` and `/mcp`.
+
+## Feature Status
+
+| Area | Status | Notes |
+|---|---|---|
+| M1 — Auth & Profile | Complete | Signup, login, `POST /api/eval/token`, user isolation |
+| M2 — Commerce API | Complete | 120 restaurants, 3,000 dishes, Haversine ETA, closed-restaurant blocking, lifecycle simulator |
+| M3 — MCP Server (`/mcp`) | Complete | Official SDK Streamable HTTP, Bearer auth, exact 8 tools with `inputSchema`, `outputSchema`, `structuredContent` |
+| M4 — Genie Agent | Complete | Shared tool bridge, multi-turn edits, clarifying questions, explicit confirmation gate, optional OpenAI/Groq/Gemini LLM |
+| M5 — Guardrails | Complete | Backend-enforced allergen, diet/Jain/eggetarian, ₹2,000 reauth, prompt-injection sanitization |
+| M6 — Evals | Complete | `npm run eval` across all 40 intents (40/40 passed, 0% violations/bypasses) |
+| G1–G3 — Streaming, Memory, Live SSE | Complete | Streaming tool traces, past-order preference memory, live SSE order updates in Orders tab & Chat |
+| Bonus Features | Complete | Voice ordering (Web Speech API mic + TTS), Weather-based picks (Open-Meteo + seasonal fallback), Hinglish, Time-of-day hints, Group orders via shareable link |
+
+## AI Usage Log
+
+- Used an AI coding assistant during development to scaffold modular TypeScript services, Prisma schema, React UI components, Vitest test suites, evaluation harness, and documentation.
+- Every architectural decision, security boundary (server-side confirmation IDs, atomic DB consumption, allergen/diet normalization, prompt-injection sanitization), test, and 40-intent eval run was verified against real executable output.
+
 ## Documentation Index
 
 - [ARCHITECTURE.md](./ARCHITECTURE.md) — System design & diagrams

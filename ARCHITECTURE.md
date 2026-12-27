@@ -73,3 +73,21 @@ Before `place_order` succeeds, a single ACID database transaction verifies:
 - `POST /api/eval/token` creates a **brand-new persisted user** on every valid request.
 - Every REST, MCP, and SSE handler derives `userId` strictly from the verified Bearer token, never from request arguments.
 
+## Data Model Summary
+
+Defined in [prisma/schema.prisma](./prisma/schema.prisma):
+- `User`, `UserSession`, `Address` — accounts, hashed bearer sessions, dietary/allergen profile, and delivery coordinates.
+- `Restaurant`, `Dish` — seeded verbatim with dataset IDs (`R001`–`R120`, `D0001`–`D3000`).
+- `CartItem` — per-user single-restaurant cart storing server-derived `unitPrice`.
+- `OrderConfirmation` — cryptographic single-use confirmation token bound to `userId`, `cartSnapshotHash`, `totalAmount`, `requiresReauth`, `status`, and `expiresAt`.
+- `Order`, `OrderEvent` — persisted order state machine and audit timeline.
+- `ChatMessage` — persisted conversation history and tool traces.
+- `GroupOrder`, `GroupOrderItem` — shareable group order rooms with participant ownership tracking.
+
+## Key Engineering Trade-offs
+
+- **SQLite default vs. PostgreSQL:** Configured SQLite for zero-config local/Docker/CI startup and instant reproducibility; Prisma allows switching to PostgreSQL by updating `provider` and `DATABASE_URL`.
+- **Stateless MCP Streamable HTTP (`sessionIdGenerator: undefined`):** Trades sticky server-side MCP session affinity for reliability behind proxies/containers and safe concurrent automated evaluation calls.
+- **Deterministic local orchestrator + optional live LLM:** Keeps evaluation reproducible, fast (23.7 ms avg), and \$0 cost offline, while allowing OpenAI, Groq, or Gemini to be enabled via `.env`. `place_order` is intentionally excluded from autonomous LLM tool-calling so explicit user confirmation stays enforced in backend code.
+- **Open-Meteo weather with explicit `seasonal-fallback`:** Avoids API key setup failures while transparently labeling fallback responses when offline.
+
