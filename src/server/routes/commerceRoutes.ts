@@ -14,6 +14,7 @@ import {
   viewCart,
 } from '../services/commerceService.js';
 import { orderEvents } from '../services/orderSimulator.js';
+import { getWeatherRecommendations } from '../services/weatherService.js';
 import {
   addToCartInputSchema,
   placeOrderInputSchema,
@@ -23,6 +24,17 @@ import { z } from 'zod';
 export const commerceRouter = Router();
 
 commerceRouter.use(requireAuth);
+
+commerceRouter.get('/recommendations/weather', async (req, res, next) => {
+  try {
+    const city = typeof req.query.city === 'string' ? req.query.city : undefined;
+    const limit = req.query.limit ? Number(req.query.limit) : 6;
+    const result = await getWeatherRecommendations(req.user!.id, { city, limit });
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+});
 
 commerceRouter.get('/restaurants', async (req, res, next) => {
   try {

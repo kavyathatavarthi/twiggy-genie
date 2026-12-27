@@ -3,6 +3,8 @@ import {
   Flame,
   LogOut,
   MessageSquare,
+  Mic,
+  MicOff,
   Package,
   Send,
   Settings,
@@ -10,6 +12,8 @@ import {
   Sparkles,
   Store,
   Trash2,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { api, clearToken, getToken } from './api';
 import type { CartState, ChatMessage, OrderRecord, ToolTrace, UserProfile } from './types';
@@ -19,11 +23,13 @@ import { ToolTraceCard } from './components/ToolTraceCard';
 import { RestaurantExplorer } from './components/RestaurantExplorer';
 import { OrderTracking } from './components/OrderTracking';
 import { ProfileSettings } from './components/ProfileSettings';
+import { isTtsSupported, speakText, stopSpeaking, useVoiceInput } from './components/VoiceControls';
 
 type Tab = 'chat' | 'explore' | 'orders' | 'profile';
 
 const QUICK_PROMPTS = [
   'Order something spicy under 300 in 30 minutes',
+  'Suggest food for this weather',
   'Show me a light Jain lunch',
   'Order from Spice House 7, whatever they recommend',
   'Make it two',
@@ -40,7 +46,18 @@ export default function App() {
   const [input, setInput] = useState('');
   const [streaming, setStreaming] = useState(false);
   const [liveStatus, setLiveStatus] = useState('');
+  const [autoSpeak, setAutoSpeak] = useState(false);
+  const [speakingId, setSpeakingId] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  const sendMessageRef = useRef<(t?: string) => void>(() => {});
+  const voice = useVoiceInput({
+    lang: 'en-IN',
+    onFinalTranscript: (transcript) => {
+      setInput(transcript);
+      sendMessageRef.current(transcript);
+    },
+  });
 
   const loadAll = async () => {
     try {
@@ -132,10 +149,15 @@ export default function App() {
             prev.map((m) => (m.id === assistantId ? { ...m, content: m.content + tok } : m))
           );
         },
-        onDone: async () => {
+        onDone: async (donePayload) => {
           const [freshCart, freshOrders] = await Promise.all([api.getCart(), api.getOrders()]);
           setCart(freshCart);
           setOrders(freshOrders.orders);
+          const replyText = (donePayload as { reply?: string })?.reply;
+          if (autoSpeak && replyText && isTtsSupported()) {
+            setSpeakingId(assistantId);
+            speakText(replyText, () => setSpeakingId(null));
+          }
         },
       });
     } catch (err) {
@@ -152,7 +174,10 @@ export default function App() {
     }
   };
 
+  sendMessageRef.current = sendMessage;
+
   const handleLogout = () => {
+    stopSpeaking();
     clearToken();
     setUser(null);
     setMessages([]);
@@ -255,17 +280,40 @@ export default function App() {
                   Guardrails Active
                 </span>
               </div>
-              {messages.length > 0 && (
-                <button
-                  onClick={async () => {
-                    await api.clearChatHistory();
-                    setMessages([]);
-                  }}
-                  className="text-xs text-stone-400 hover:text-stone-700 flex items-center gap-1"
-                >
-                  <Trash2 className="w-3.5 h-3.5" /> Clear chat
-                </button>
-              )}
+              <div className="flex items-center gap-3">
+                {isTtsSupported() && (
+                  <button
+                    onClick={() => {
+                      if (autoSpeak) {
+                        stopSpeaking();
+                        setSpeakingId(null);
+                      }
+                      setAutoSpeak((v) => !v);
+                    }}
+                    title="Toggle voice read-aloud for Genie replies"
+                    className={`text-xs px-2.5 py-1 rounded-full border font-medium flex items-center gap-1 transition ${
+                      autoSpeak
+                        ? 'bg-brand-50 border-brand-200 text-brand-700'
+                        : 'bg-stone-50 border-stone-200 text-stone-500 hover:text-stone-700'
+                    }`}
+                  >
+                    {autoSpeak ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+                    {autoSpeak ? 'Voice On' : 'Voice Off'}
+                  </button>
+                )}
+                {messages.length > 0 && (
+                  <button
+                    onClick={async () => {
+                      stopSpeaking();
+                      await api.clearChatHistory();
+                      setMessages([]);
+                    }}
+                    className="text-xs text-stone-400 hover:text-stone-700 flex items-center gap-1"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" /> Clear chat
+                  </button>
+                )}
+              </div>
             </header>
 
             <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-5 space-y-4">
@@ -308,6 +356,33 @@ export default function App() {
                       <ToolTraceCard traces={m.traces} />
                     )}
                     <div className="whitespace-pre-wrap">{m.content}</div>
+                    {m.role === 'assistant' && m.content && isTtsSupported() && (
+                      <div className="mt-2 pt-1.5 border-t border-stone-100 flex justify-end">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (speakingId === m.id) {
+                              stopSpeaking();
+                              setSpeakingId(null);
+                            } else {
+                              setSpeakingId(m.id);
+                              speakText(m.content, () => setSpeakingId(null));
+                            }
+                          }}
+                          className="text-[11px] text-stone-400 hover:text-brand-600 flex items-center gap-1 transition"
+                        >
+                          {speakingId === m.id ? (
+                            <>
+                              <VolumeX className="w-3 h-3" /> Stop
+                            </>
+                          ) : (
+                            <>
+                              <Volume2 className="w-3 h-3" /> Read aloud
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
               ))}
@@ -321,27 +396,64 @@ export default function App() {
               <div ref={scrollRef} />
             </div>
 
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                sendMessage();
-              }}
-              className="p-4 bg-white border-t border-stone-200 flex items-center gap-2.5 shrink-0"
-            >
-              <input
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder="Ask Genie… e.g. 'Spicy veg dish under ₹300 in 30 mins'"
-                className="flex-1 px-4 py-3 rounded-xl border border-stone-200 bg-stone-50 text-sm focus:outline-none focus:bg-white focus:ring-2 focus:ring-brand-400"
-              />
-              <button
-                type="submit"
-                disabled={streaming || !input.trim()}
-                className="p-3 rounded-xl bg-brand-500 hover:bg-brand-600 text-white shadow-md shadow-brand-500/20 transition disabled:opacity-50"
+            <div className="bg-white border-t border-stone-200 shrink-0">
+              {(voice.listening || voice.error) && (
+                <div
+                  className={`px-4 py-1.5 text-xs flex items-center justify-between ${
+                    voice.error
+                      ? 'bg-red-50 text-red-700'
+                      : 'bg-brand-50 text-brand-700'
+                  }`}
+                >
+                  <span className="truncate">
+                    {voice.error
+                      ? voice.error
+                      : voice.interim
+                      ? `Listening: "${voice.interim}"`
+                      : 'Listening… speak your order clearly (confirmation is still required before placing).'}
+                  </span>
+                  {voice.error && (
+                    <button onClick={voice.clearError} className="ml-2 font-semibold underline shrink-0">
+                      Dismiss
+                    </button>
+                  )}
+                </div>
+              )}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  sendMessage();
+                }}
+                className="p-4 flex items-center gap-2.5"
               >
-                <Send className="w-4 h-4" />
-              </button>
-            </form>
+                <button
+                  type="button"
+                  onClick={voice.toggle}
+                  disabled={streaming}
+                  title={voice.supported ? (voice.listening ? 'Stop listening' : 'Speak your order') : 'Voice input not supported in this browser'}
+                  className={`p-3 rounded-xl border transition disabled:opacity-50 ${
+                    voice.listening
+                      ? 'bg-red-500 border-red-500 text-white animate-pulse shadow-md shadow-red-500/20'
+                      : 'bg-stone-50 border-stone-200 text-stone-600 hover:text-brand-600 hover:border-brand-300'
+                  }`}
+                >
+                  {voice.listening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+                </button>
+                <input
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  placeholder="Ask or speak… e.g. 'Barish mein kuch teekha under ₹300'"
+                  className="flex-1 px-4 py-3 rounded-xl border border-stone-200 bg-stone-50 text-sm focus:outline-none focus:bg-white focus:ring-2 focus:ring-brand-400"
+                />
+                <button
+                  type="submit"
+                  disabled={streaming || !input.trim()}
+                  className="p-3 rounded-xl bg-brand-500 hover:bg-brand-600 text-white shadow-md shadow-brand-500/20 transition disabled:opacity-50"
+                >
+                  <Send className="w-4 h-4" />
+                </button>
+              </form>
+            </div>
           </>
         )}
 

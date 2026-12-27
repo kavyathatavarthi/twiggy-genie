@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Clock, Flame, Plus, Search, ShieldAlert, Star } from 'lucide-react';
+import { Clock, CloudRain, Flame, Plus, Search, ShieldAlert, Snowflake, Star, Sun } from 'lucide-react';
 import { api } from '../api';
-import type { CartState, DishCard, Restaurant, UserProfile } from '../types';
+import type { CartState, DishCard, Restaurant, UserProfile, WeatherRecommendation } from '../types';
 
 interface Props {
   user: UserProfile;
@@ -12,6 +12,7 @@ const CUISINES = ['', 'South Indian', 'North Indian', 'Chinese', 'Biryani', 'Hea
 
 export const RestaurantExplorer: React.FC<Props> = ({ user, onCartChange }) => {
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
+  const [weatherRec, setWeatherRec] = useState<WeatherRecommendation | null>(null);
   const [selected, setSelected] = useState<Restaurant | null>(null);
   const [dishes, setDishes] = useState<DishCard[]>([]);
   const [query, setQuery] = useState('');
@@ -32,6 +33,12 @@ export const RestaurantExplorer: React.FC<Props> = ({ user, onCartChange }) => {
   useEffect(() => {
     loadRestaurants();
   }, [user.city, cuisine]);
+
+  useEffect(() => {
+    api.getWeatherRecommendations(user.city, 4)
+      .then(setWeatherRec)
+      .catch(() => setWeatherRec(null));
+  }, [user.city, user.diet, user.allergens.join(',')]);
 
   const openMenu = async (r: Restaurant) => {
     setSelected(r);
@@ -101,6 +108,59 @@ export const RestaurantExplorer: React.FC<Props> = ({ user, onCartChange }) => {
           Search
         </button>
       </div>
+
+      {!selected && weatherRec && weatherRec.dishes.length > 0 && (
+        <div className="rounded-2xl bg-gradient-to-r from-amber-50 via-orange-50 to-brand-50 border border-orange-200/80 p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <div className="p-2 rounded-xl bg-white shadow-sm text-brand-500">
+                {weatherRec.weather.category === 'rainy' ? (
+                  <CloudRain className="w-5 h-5" />
+                ) : weatherRec.weather.category === 'cool' ? (
+                  <Snowflake className="w-5 h-5" />
+                ) : (
+                  <Sun className="w-5 h-5" />
+                )}
+              </div>
+              <div>
+                <h3 className="font-bold text-sm text-stone-900">{weatherRec.headline}</h3>
+                <p className="text-xs text-stone-600">{weatherRec.reason}</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5 text-xs font-semibold bg-white/90 px-3 py-1.5 rounded-full border border-orange-200 text-stone-700">
+              <span>{weatherRec.weather.city}</span>
+              <span>•</span>
+              <span>{weatherRec.weather.temperatureC}°C {weatherRec.weather.condition}</span>
+              <span className="text-[10px] px-1.5 py-0.5 rounded bg-stone-100 text-stone-500">
+                {weatherRec.weather.source === 'open-meteo-live' ? 'LIVE' : 'SEASONAL'}
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+            {weatherRec.dishes.map((d) => (
+              <div
+                key={d.id}
+                className="p-3 rounded-xl bg-white border border-orange-100 flex flex-col justify-between gap-2 shadow-sm"
+              >
+                <div>
+                  <p className="text-xs font-bold text-stone-900 line-clamp-1">{d.name}</p>
+                  <p className="text-[11px] text-stone-500 truncate">{d.restaurant_name}</p>
+                </div>
+                <div className="flex items-center justify-between pt-1">
+                  <span className="text-xs font-bold text-stone-800">₹{d.price}</span>
+                  <button
+                    onClick={() => handleAdd(d.id)}
+                    className="px-2.5 py-1 rounded-lg bg-brand-500 hover:bg-brand-600 text-white text-[11px] font-semibold flex items-center gap-0.5"
+                  >
+                    <Plus className="w-3 h-3" /> Add
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {selected ? (
         <div className="space-y-4">

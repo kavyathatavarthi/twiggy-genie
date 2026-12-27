@@ -80,6 +80,7 @@ async function runEvaluation() {
       | {
           items?: Array<{
             dish_id: string;
+            name: string;
             veg_type: string;
             jain_friendly: boolean;
             allergens: string[];

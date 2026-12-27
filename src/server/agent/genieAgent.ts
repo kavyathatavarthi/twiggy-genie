@@ -362,6 +362,32 @@ export async function runGenieAgent(userId: string, userMessage: string): Promis
     }
   }
 
+  // --- 11b. Weather-based food recommendations (Bonus) ---
+  if (intent.kind === 'WEATHER_SUGGESTION') {
+    const rec = await bridge.getWeatherRecommendations({
+      city: intent.city ?? user.city,
+      overrideCategory: intent.weatherHint,
+      limit: 4,
+    });
+    if (rec.dishes.length === 0) {
+      return finalize({
+        action: 'REFUSED_SAFE_ALT',
+        reply: `It's **${rec.weather.condition} (${rec.weather.temperatureC}°C)** in **${rec.weather.city}**, but I couldn't find dishes matching your strict dietary/allergen profile (${rec.appliedDiet}${rec.appliedAllergens.length ? `, no ${rec.appliedAllergens.join(', ')}` : ''}).`,
+      });
+    }
+    const sourceLabel = rec.weather.source === 'open-meteo-live' ? 'live weather' : 'seasonal estimate';
+    return finalize({
+      action: 'SEARCHED',
+      reply: `🌤️ **${rec.weather.city}: ${rec.weather.condition}, ${rec.weather.temperatureC}°C** _(${sourceLabel})_\n**${rec.headline}** — ${rec.reason}\n\nSafe picks for your **${rec.appliedDiet}** profile${rec.appliedAllergens.length ? ` (no ${rec.appliedAllergens.join(', ')})` : ''}:\n${rec.dishes
+        .map(
+          (d) =>
+            `• **${d.name}** (${d.restaurant_name}) — ₹${d.price}, ~${d.eta_minutes}m, spice ${d.spice_level}/5`
+        )
+        .join('\n')}\n\nTell me which one you'd like to add to your cart!`,
+      recommendedDishes: rec.dishes,
+    });
+  }
+
   // --- 12. Clarifying question for vague requests ---
   if (intent.kind === 'CLARIFY_NEEDED') {
     return finalize({

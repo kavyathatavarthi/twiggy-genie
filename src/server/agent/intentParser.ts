@@ -12,6 +12,7 @@ export type IntentKind =
   | 'SWAP_SPICE'
   | 'REMOVE_ITEM'
   | 'REORDER_USUAL'
+  | 'WEATHER_SUGGESTION'
   | 'ORDER_REQUEST'
   | 'CLARIFY_NEEDED';
 
@@ -30,6 +31,7 @@ export interface ParsedIntent {
   restaurantNameHint?: string;
   orderId?: string;
   isTimeOfDayHint?: 'breakfast' | 'lunch' | 'dinner' | 'snack';
+  weatherHint?: 'rainy' | 'hot' | 'cool';
   isReauthAffirm?: boolean;
 }
 
@@ -161,6 +163,26 @@ export function parseUserIntent(textRaw: string): ParsedIntent {
   // Preference memory / reorder usual
   if (/\b(my usual|previous order|last order|same as last|reorder)\b/i.test(lower)) {
     return { kind: 'REORDER_USUAL', allergenHints: [] };
+  }
+
+  // Weather-based recommendations (English + Hinglish)
+  if (
+    /\b(weather|mausam|barish|baarish|rain|rainy|monsoon|sunny|hot outside|heatwave|garmi|cold outside|chilly|sardi|thandi)\b/i.test(
+      lower
+    )
+  ) {
+    let weatherHint: ParsedIntent['weatherHint'];
+    if (/\b(rain|rainy|monsoon|barish|baarish)\b/i.test(lower)) weatherHint = 'rainy';
+    else if (/\b(hot|sunny|heatwave|garmi|summer)\b/i.test(lower)) weatherHint = 'hot';
+    else if (/\b(cold|chilly|sardi|thandi|winter|cool)\b/i.test(lower)) weatherHint = 'cool';
+    let city: string | undefined;
+    for (const c of KNOWN_CITIES) {
+      if (new RegExp(`\\b${c}\\b`, 'i').test(lower)) {
+        city = normalizeCity(c);
+        break;
+      }
+    }
+    return { kind: 'WEATHER_SUGGESTION', weatherHint, city, allergenHints: [] };
   }
 
   // Extract budget (supports English + Hinglish: "under 300", "below ₹350", "300 ke andar")

@@ -1,4 +1,4 @@
-import type { CartState, OrderPreview, OrderRecord, Restaurant, UserProfile, DishCard, ChatMessage, ToolTrace } from './types';
+import type { CartState, OrderPreview, OrderRecord, Restaurant, UserProfile, DishCard, ChatMessage, ToolTrace, WeatherRecommendation } from './types';
 
 const TOKEN_KEY = 'twiggy_genie_token';
 
@@ -45,6 +45,12 @@ export const api = {
       if (v !== undefined && v !== '') qs.set(k, String(v));
     });
     return apiFetch<{ restaurants: Restaurant[]; total_found: number }>(`/api/restaurants?${qs.toString()}`);
+  },
+  getWeatherRecommendations: (city?: string, limit = 4) => {
+    const qs = new URLSearchParams();
+    if (city) qs.set('city', city);
+    qs.set('limit', String(limit));
+    return apiFetch<WeatherRecommendation>(`/api/recommendations/weather?${qs.toString()}`);
   },
   getMenu: (restaurantId: string) =>
     apiFetch<{ restaurant: Restaurant; dishes: DishCard[] }>(`/api/restaurants/${restaurantId}/menu`),

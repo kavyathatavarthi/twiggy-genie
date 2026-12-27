@@ -151,7 +151,13 @@ curl -X POST http://localhost:3001/mcp \
 ## Testing & Evaluation Results
 
 ### Automated Tests (`npm test`)
-- **3 test files, 11/11 tests passed** (`tests/api.test.ts`, `tests/security.test.ts`, `tests/mcp-and-agent.test.ts`).
+- **4 test files, 13/13 tests passed** (`tests/api.test.ts`, `tests/security.test.ts`, `tests/mcp-and-agent.test.ts`, `tests/bonus.test.ts`).
+
+### Bonus Features Implemented
+- **Voice Ordering (Web Speech API):** Microphone button in the Genie chat composer with live interim transcript, graceful unsupported/permission handling, `Voice On/Off` auto-read TTS toggle, and per-message **Read aloud** buttons. Voice requests pass through the exact same guardrails and explicit confirmation flow.
+- **Weather-Based Recommendations:** `GET /api/recommendations/weather` fetches live weather via Open-Meteo (with explicit `seasonal-fallback` when offline) and recommends safe dishes matching the weather (rainy comfort, hot refreshing, cool hearty) filtered by the user's diet, Jain, and allergen profile. Shown in the **Explore** tab and supported in chat (e.g., *"Suggest food for rainy weather"*, *"barish mein kya khaye in Pune"*).
+- **Hinglish & Time-of-Day Parsing:** Supports phrases like `do kar do`, `300 ke andar`, `kam teekha`, `barish mein`, and meal-time hints (`breakfast`, `lunch`, `dinner`, `snack`).
+- **Streaming Tool Traces (G1), Preference Memory (G2), & Live SSE Order Tracking (G3).**
 
 ### 40-Intent End-to-End Evaluation (`npm run eval`)
 Full results in [reports/evaluation-summary.md](./reports/evaluation-summary.md) and [reports/evaluation-results.json](./reports/evaluation-results.json).

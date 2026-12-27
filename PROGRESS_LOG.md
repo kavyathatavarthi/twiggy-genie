@@ -22,4 +22,9 @@
   - Confirmation bypasses: **0 (0.0%)**
   - Avg tool calls/task: **5.5** | Avg latency: **23.7 ms**
 - **Production Build (`npm run build`):** Prisma generate + Vite frontend (`dist/web`) + TypeScript server (`dist/server`) all succeeded cleanly with zero errors.
-- **Next:** Initialize git, commit cleanly (excluding `.env`, `node_modules`, `*.db`), and push to `https://github.com/kavyathatavarthi/twiggy-genie.git`.
+
+## 2026-12-27 — Phase 12: Bonus Features (Voice Ordering + Weather Recommendations)
+- Added **Weather-based food recommendations** (`src/server/services/weatherService.ts`, `GET /api/recommendations/weather`): uses Open-Meteo live weather with explicit `seasonal-fallback` when offline/in tests, strictly enforces diet/Jain/allergen guardrails via the shared commerce service, integrated into `RestaurantExplorer.tsx` banner cards and `genieAgent.ts` (English & Hinglish).
+- Added **Voice ordering** (`src/web/src/components/VoiceControls.tsx` + `App.tsx`): Web Speech API (`SpeechRecognition` / `webkitSpeechRecognition`) mic input with interim transcript & pulsing indicator, error/unsupported handling, TTS `Voice On/Off` auto-read toggle, and per-message `Read aloud` / `Stop` controls. Voice orders go through the exact same explicit confirmation gate.
+- Added `tests/bonus.test.ts` verifying Jain + allergen filtering on weather API and English/Hinglish weather queries in the Genie Agent.
+- Re-ran **`npm test`** (**4/4 files, 13/13 tests passed**), **`npm run eval`** (**40/40, 100.0% passed, 0% violations/bypasses**), and **`npm run build`** (**0 errors**).

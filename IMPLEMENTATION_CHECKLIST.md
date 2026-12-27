@@ -39,7 +39,9 @@ Status legend:
 | G1 | Streaming assistant responses & readable tool traces | [x] | `/api/agent/stream` + `ToolTraceCard.tsx` | Built cleanly with `vite build` |
 | G2 | Preference memory based on past orders | [x] | `preferenceMemory.ts` | Integrated into profile & agent |
 | G3 | Live order tracking via SSE | [x] | `/api/orders/stream` + `OrderTracking.tsx` | Built cleanly with `vite build` |
-| B1 | Bonus: Hinglish ordering phrases | [x] | `intentParser.ts` | Supported (`do kar do`, `300 ke andar`, `kam teekha`, `haan order kar do`) |
+| B1 | Bonus: Hinglish ordering phrases | [x] | `intentParser.ts` | Supported (`do kar do`, `300 ke andar`, `kam teekha`, `haan order kar do`, `barish mein`) |
 | B2 | Bonus: Time-of-day hints | [x] | `intentParser.ts` | Supported (`breakfast`, `lunch`, `dinner`, `snack`) |
+| B3 | Bonus: Voice ordering (Web Speech API mic + TTS) | [x] | `VoiceControls.tsx` + `App.tsx` | Built cleanly (`vite build`); mic auto-sends through same confirmation gate; TTS toggle + per-message Read aloud |
+| B4 | Bonus: Weather-based food recommendations | [x] | `weatherService.ts` + `/api/recommendations/weather` + `RestaurantExplorer.tsx` + `genieAgent.ts` | `tests/bonus.test.ts` — Jain/allergen safety & English/Hinglish queries PASS |
 | D1 | Docs: `README.md`, `ARCHITECTURE.md`, `WALKTHROUGH.md`, `FINAL_AUDIT.md` | [x] | Root markdown docs | Verified |
-| D2 | GitHub push to `kavyathatavarthi/twiggy-genie` | [~] | Pending push | — |
+| D2 | GitHub push to `kavyathatavarthi/twiggy-genie` | [x] | `main` branch on GitHub | Verified |

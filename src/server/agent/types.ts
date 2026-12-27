@@ -2,7 +2,7 @@ import type { McpToolName } from '../mcp/mcpServer.js';
 
 export interface ToolTrace {
   id: string;
-  tool: McpToolName | 'update_cart_item' | 'clear_cart' | 'preference_memory';
+  tool: McpToolName | 'update_cart_item' | 'clear_cart' | 'preference_memory' | 'weather_recommendations';
   inputSummary: string;
   resultSummary: string;
   success: boolean;

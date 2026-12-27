@@ -127,3 +127,20 @@ export interface ChatMessage {
   createdAt?: string;
 }
 
+export interface WeatherRecommendation {
+  weather: {
+    city: string;
+    temperatureC: number;
+    condition: string;
+    category: 'rainy' | 'hot' | 'cool' | 'pleasant';
+    source: 'open-meteo-live' | 'seasonal-fallback';
+    fetchedAt: string;
+  };
+  headline: string;
+  reason: string;
+  preferredCuisines: string[];
+  appliedDiet: string;
+  appliedAllergens: string[];
+  dishes: Array<DishCard & { cuisine: string }>;
+}
+

@@ -12,6 +12,7 @@ import {
   viewCart,
 } from '../services/commerceService.js';
 import { getUserPreferenceMemory } from '../services/preferenceMemory.js';
+import { getWeatherRecommendations } from '../services/weatherService.js';
 import type { ToolTrace } from './types.js';
 
 /**
@@ -168,6 +169,15 @@ export class McpToolBridge {
       'load past order preferences',
       () => getUserPreferenceMemory(this.userId),
       (res) => `${res.totalOrders} past order(s) found`
+    );
+  }
+
+  getWeatherRecommendations(args: Parameters<typeof getWeatherRecommendations>[1] = {}) {
+    return this.run(
+      'weather_recommendations',
+      `city=${args.city ?? 'user default'}${args.overrideCategory ? `, condition=${args.overrideCategory}` : ''}`,
+      () => getWeatherRecommendations(this.userId, args),
+      (res) => `${res.weather.condition} (${res.weather.temperatureC}°C) — ${res.dishes.length} safe pick(s)`
     );
   }
 }

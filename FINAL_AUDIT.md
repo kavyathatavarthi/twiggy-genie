@@ -15,7 +15,7 @@
 | Evals (M6) | 10 | `scripts/evaluate.ts`, `reports/` | `npm run eval` — 40/40 (100.0%), 0% violation & bypass rates, 23.7 ms avg latency | Verified |
 | Engineering (M7) | 10 | Modular TS, Zod, React + Tailwind + SSE, docs | `npm run build` (server + web + Prisma) passed with 0 errors | Verified |
 | **Mandatory Total** | **100** | | **All mandatory categories verified** | **Complete** |
-| Bonus (+30) | +30 | G1 streaming + tool traces, G2 preference memory, G3 SSE order tracking, Hinglish parsing, time-of-day hints | Built & integrated cleanly | Implemented |
+| Bonus (+30) | +30 | G1 streaming + tool traces, G2 preference memory, G3 SSE order tracking, Hinglish parsing, time-of-day hints, **Voice ordering (Web Speech API mic + TTS)**, **Weather-based suggestions (Open-Meteo + seasonal fallback)** | `tests/bonus.test.ts` (2/2 PASS) + `vite build` | Implemented & tested |
 
 ## Hidden-Test Readiness Check
 
